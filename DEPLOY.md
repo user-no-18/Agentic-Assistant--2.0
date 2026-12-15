@@ -1,8 +1,8 @@
 # Deployment Guide (Portable Docker + Microsoft Azure)
 
 This service has two entrypoints:
-- **`app.py` (Recommended for Production):** Slim session-chat backend (~41 MB baseline RAM, no ChromaDB/LangChain).
-- **`server.py` (Local full dev server):** Includes legacy RAG (`/api/upload`, `/api/ask`) and LangGraph (`/api/chat`) routes.
+- **`contestAI/app.py` (Recommended for Production):** Slim session-chat backend (~41 MB baseline RAM, no ChromaDB/LangChain).
+- **`server.py` (Local full dev server):** Includes legacy `RAG/` (`/api/upload`, `/api/ask`, `/api/chat`) and `contestAI/` routes.
 
 ---
 
@@ -64,7 +64,7 @@ az containerapp create \
 If deploying directly without Docker (or via App Service for Containers):
 - **Startup command:**
   ```bash
-  python -m uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1
+  python -m uvicorn contestAI.app:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1
   ```
 - **App Settings:** Set `CONTEST_SERVICE_BASE_URL`, `GROQ_API_KEY`, `GROQ_FALLBACK_KEY`, `ALLOWED_ORIGINS`, and `WEBSITES_PORT=8000`.
 

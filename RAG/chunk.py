@@ -2,7 +2,7 @@ from pathlib import Path
 from pypdf import PdfReader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-DOCS_DIR = Path(__file__).resolve().parent.parent / "Documents"
+DOCS_DIR = Path(__file__).resolve().parent.parent.parent / "Documents"
 splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=100)
 
 

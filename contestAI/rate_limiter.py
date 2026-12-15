@@ -6,7 +6,7 @@ from typing import Any
 from fastapi import Request
 
 from api_config import DAILY_CHAT_LIMIT
-from session_store import SessionData
+from contestAI.session_store import SessionData
 
 IST = timezone(timedelta(hours=5, minutes=30))
 

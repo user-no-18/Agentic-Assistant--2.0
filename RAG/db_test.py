@@ -1,9 +1,9 @@
 from pathlib import Path
 import chromadb
-from chunk import load_and_chunk
-from embedding import embed_texts
+from RAG.chunk import load_and_chunk
+from RAG.embedding import embed_texts
 
-DB_DIR = Path(__file__).resolve().parent / "chroma_db"
+DB_DIR = Path(__file__).resolve().parent.parent / "chroma_db"
 
 client = chromadb.PersistentClient(path=str(DB_DIR))
 collection = client.get_or_create_collection(

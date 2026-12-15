@@ -4,7 +4,9 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from api.session_chat_route import router as session_chat_router
+from contestAI.chat_logger import chat_logger
+from contestAI.log_route import router as log_router
+from contestAI.session_chat_route import router as session_chat_router
 from api_config import (
     ALLOWED_ORIGIN_REGEX,
     CONTEST_SERVICE_BASE_URL,
@@ -13,9 +15,9 @@ from api_config import (
     GROQ_FALLBACK_KEY,
     get_allowed_origins,
 )
-from contest_client import close_shared_http_client
+from contestAI.contest_client import close_shared_http_client
 from metrics import snapshot
-from session_agent import close_groq_clients
+from contestAI.session_agent import close_groq_clients
 
 load_dotenv()
 
@@ -25,6 +27,7 @@ async def lifespan(_app: FastAPI):
     yield
     await close_groq_clients()
     await close_shared_http_client()
+    await chat_logger.flush_and_close()
 
 
 app = FastAPI(
@@ -41,10 +44,11 @@ app.add_middleware(
     allow_origin_regex=ALLOWED_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
-    allow_headers=["Content-Type", "Authorization"],
+    allow_headers=["Content-Type", "Authorization", "X-Admin-Key"],
 )
 
 app.include_router(session_chat_router)
+app.include_router(log_router)
 
 
 @app.get("/health")

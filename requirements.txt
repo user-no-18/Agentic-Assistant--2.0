@@ -14,3 +14,4 @@ langchain-chroma>=1.2
 pypdf>=6.0
 google-genai>=3.0
 python-multipart>=0.0.20
+pymongo>=4.10

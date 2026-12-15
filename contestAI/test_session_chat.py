@@ -5,11 +5,12 @@ from datetime import datetime, timedelta
 
 import httpx
 
-from rate_limiter import IST, DailyLimitExceeded, DailyRateLimiter
-from app import app as slim_app
+from contestAI.chat_logger import ContestChatLogger
+from contestAI.rate_limiter import IST, DailyLimitExceeded, DailyRateLimiter
+from contestAI.app import app as slim_app
 from server import app
-from session_agent import LLMServiceError
-from session_store import SessionStore
+from contestAI.session_agent import LLMServiceError
+from contestAI.session_store import SessionStore
 
 
 DEMO_RESPONSE = {
@@ -173,8 +174,10 @@ async def run_tests() -> None:
             yield token
 
     mock_http_client = httpx.AsyncClient(transport=httpx.MockTransport(mock_contest_handler))
+    test_logger = ContestChatLogger(in_memory_only=True)
     app.state.session_store = SessionStore(ttl_seconds=3600)
     app.state.rate_limiter = DailyRateLimiter(max_per_day=4)
+    app.state.chat_logger = test_logger
     app.state.contest_http_client = mock_http_client
     app.state.session_responder = fake_responder
     app.state.session_stream_responder = fake_stream_responder
@@ -469,9 +472,11 @@ async def run_tests() -> None:
             assert after_midnight["used"] == 1
             assert after_midnight["remaining"] == 3
 
-            # 10. Slim production entrypoint (app.py) + health/ready + lock cleanup
+            # 10. Slim production entrypoint (app.py) + health/ready + lock cleanup + /log-contest-ai
+            slim_logger = ContestChatLogger(in_memory_only=True)
             slim_app.state.session_store = SessionStore(ttl_seconds=3600)
             slim_app.state.rate_limiter = DailyRateLimiter(max_per_day=4)
+            slim_app.state.chat_logger = slim_logger
             slim_app.state.contest_http_client = mock_http_client
             slim_app.state.session_responder = fake_responder
             slim_app.state.session_stream_responder = fake_stream_responder
@@ -519,6 +524,39 @@ async def run_tests() -> None:
                     )
                     assert cors_resp.status_code == 200
                     assert cors_resp.headers.get("access-control-allow-origin") == origin
+
+                # Drain async log tasks and verify GET & POST /log-contest-ai
+                await slim_logger.flush_and_close()
+                logs_resp = await slim_client.get("/log-contest-ai")
+                assert logs_resp.status_code == 200
+                logs_data = logs_resp.json()
+                assert logs_data["totalLogs"] == 2
+                assert logs_data["uniqueGuests"] == 1
+                assert logs_data["statusCounts"].get("success") == 2
+
+                manual_log = await slim_client.post(
+                    "/log-contest-ai",
+                    json={
+                        "sessionId": "manual-1",
+                        "viewerType": "registered",
+                        "userId": "u-manual",
+                        "userName": "Manual Tester",
+                        "message": "Hello",
+                        "reply": "Hi",
+                        "status": "success",
+                    },
+                )
+                assert manual_log.status_code == 200
+                assert (await slim_client.get("/log-contest-ai?viewerType=registered")).json()["totalLogs"] == 1
+
+            # Verify background logger on server app captured success, error, and rate_limited
+            await test_logger.flush_and_close()
+            server_logs = (await client.get("/log-contest-ai")).json()
+            assert server_logs["statusCounts"].get("success", 0) >= 1
+            assert server_logs["statusCounts"].get("error", 0) >= 2
+            assert server_logs["statusCounts"].get("rate_limited", 0) >= 3
+            assert server_logs["uniqueRegisteredUsers"] >= 3
+            assert server_logs["uniqueGuests"] >= 3
 
             # Failed fetch does not leak unused lock in SessionStore._locks
             fail_store = SessionStore(ttl_seconds=3600)

@@ -2,7 +2,7 @@ import asyncio
 
 from dotenv import load_dotenv
 
-from agent import build_agent
+from RAG.agent import build_agent
 
 
 async def main() -> None:

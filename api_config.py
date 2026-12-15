@@ -22,6 +22,11 @@ DAILY_CHAT_LIMIT = int(os.getenv("DAILY_CHAT_LIMIT", "4"))
 ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
 DISABLE_DOCS = os.getenv("DISABLE_DOCS", "false").lower() in {"1", "true", "yes"}
 
+MONGODB_URI = os.getenv("MONGODB_URI", "").strip()
+MONGODB_DB_NAME = os.getenv("MONGODB_DB_NAME", "erithx").strip() or "erithx"
+MONGODB_LOG_COLLECTION = os.getenv("MONGODB_LOG_COLLECTION", "contest_chat_logs").strip() or "contest_chat_logs"
+LOG_ADMIN_KEY = os.getenv("LOG_ADMIN_KEY", "").strip()
+
 ALLOWED_ORIGIN_REGEX = r"^https://([a-zA-Z0-9-]+\.)*erithx\.dev$"
 
 

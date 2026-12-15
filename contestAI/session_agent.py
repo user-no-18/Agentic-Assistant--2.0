@@ -6,7 +6,7 @@ from typing import Any, Awaitable, Callable
 from groq import AsyncGroq, GroqError
 
 from api_config import GROQ_API_KEY, GROQ_CHAT_MODEL, GROQ_FALLBACK_KEY
-from session_store import SessionData
+from contestAI.session_store import SessionData
 
 ResponderFn = Callable[[str, list[dict[str, str]], str], Awaitable[str] | str]
 StreamResponderFn = Callable[[str, list[dict[str, str]], str], AsyncIterator[str]]

@@ -10,13 +10,12 @@ WORKDIR /app
 COPY requirements-prod.txt .
 RUN pip install --no-cache-dir -r requirements-prod.txt
 
-COPY api/__init__.py api/__init__.py
-COPY api/session_chat_route.py api/session_chat_route.py
-COPY app.py api_config.py contest_client.py metrics.py rate_limiter.py session_agent.py session_store.py ./
+COPY __init__.py api_config.py metrics.py ./
+COPY contestAI/__init__.py contestAI/app.py contestAI/chat_logger.py contestAI/contest_client.py contestAI/log_route.py contestAI/rate_limiter.py contestAI/session_agent.py contestAI/session_chat_route.py contestAI/session_store.py ./contestAI/
 
 RUN useradd --create-home --shell /bin/bash appuser
 USER appuser
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "exec python -m uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]
+CMD ["sh", "-c", "exec python -m uvicorn contestAI.app:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]

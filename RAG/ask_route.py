@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
-from generate import ask
+from RAG.generate import ask
 
 router = APIRouter(prefix="/api", tags=["RAG"])
 

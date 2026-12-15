@@ -1,8 +1,8 @@
 from pathlib import Path
 from fastapi import APIRouter, File, HTTPException, UploadFile
-from chunk import DOCS_DIR, chunk_file
-from embedding import embed_texts
-from generate import collection
+from RAG.chunk import DOCS_DIR, chunk_file
+from RAG.embedding import embed_texts
+from RAG.generate import collection
 
 router = APIRouter(prefix="/api", tags=["Documents"])
 

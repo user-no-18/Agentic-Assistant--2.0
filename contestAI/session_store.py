@@ -8,7 +8,7 @@ from typing import Any
 import httpx
 
 from api_config import CONTEST_SERVICE_BASE_URL, SESSION_TTL_SECONDS
-from contest_client import (
+from contestAI.contest_client import (
     ViewerIdentity,
     fetch_contest_details,
     validate_viewer_params,
