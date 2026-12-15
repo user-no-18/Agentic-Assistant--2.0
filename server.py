@@ -1,4 +1,5 @@
 import os
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
 from dotenv import load_dotenv
@@ -7,19 +8,39 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from agent import build_agent
+from api.ask_route import router as ask_router
+from api.session_chat_route import router as session_chat_router
+from api.upload_route import router as upload_router
+from api_config import ALLOWED_ORIGIN_REGEX, get_allowed_origins
+from contest_client import close_shared_http_client
+from metrics import snapshot
+from session_agent import close_groq_clients
 
 load_dotenv()
 
-app = FastAPI(title="Jarvice Python Backend", version="1.0.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    yield
+    await close_groq_clients()
+    await close_shared_http_client()
+
+
+app = FastAPI(title="Jarvice Python Backend", version="1.0.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=os.getenv("ALLOWED_ORIGINS", "http://localhost:3000").split(","),
+    allow_origins=get_allowed_origins(),
+    allow_origin_regex=ALLOWED_ORIGIN_REGEX,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
 
-agent = build_agent()
+app.include_router(upload_router)
+app.include_router(ask_router)
+app.include_router(session_chat_router)
+
+agent = build_agent() if os.getenv("GROQ_API_KEY") else None
 
 
 class ChatRequest(BaseModel):
@@ -47,6 +68,9 @@ async def chat(request: ChatRequest) -> dict:
             f"Document content (first 3000 chars):\n{excerpt}"
         )
 
+    if agent is None:
+        raise HTTPException(status_code=503, detail="GROQ_API_KEY is not configured")
+
     try:
         result = await agent.ainvoke(
             {"messages": [{"role": "user", "content": final_message}]},
@@ -61,3 +85,8 @@ async def chat(request: ChatRequest) -> dict:
         }
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Failed to process message: {exc}") from exc
+
+
+@app.get("/metrics")
+async def metrics() -> dict:
+    return snapshot()

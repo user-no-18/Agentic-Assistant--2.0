@@ -9,14 +9,18 @@ from langchain_community.utilities import WikipediaAPIWrapper
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.prebuilt import create_react_agent
 
+from api_config import GROQ_API_KEY, GROQ_API_URL, TAVILY_API_KEY
+from metrics import measure_tool
+
 
 # Tool implementations
 
+@measure_tool("web_search")
 def news_search(query: str) -> str:
     """Search recent news articles for a topic."""
     tavily = TavilySearchResults(
         k=3,
-        tavily_api_key=os.getenv("TAVILY_API_KEY"),
+        tavily_api_key=TAVILY_API_KEY,
         search_kwargs={"topic": "news", "search_depth": "basic", "include_answer": True},
     )
     return str(tavily.invoke({"query": query}))
@@ -94,16 +98,24 @@ async def country_info(country: str) -> str:
 
 
 def build_agent() -> Any:
-    tavily = TavilySearchResults(
-        k=3,
-        tavily_api_key=os.getenv("TAVILY_API_KEY"),
-        search_kwargs={"topic": "general", "search_depth": "basic", "include_answer": True},
-    )
+    @measure_tool("web_search")
+    def web_search(query: str) -> str:
+        """Search the web for current or factual information."""
+        tavily = TavilySearchResults(
+            k=3,
+            tavily_api_key=TAVILY_API_KEY,
+            search_kwargs={"topic": "general", "search_depth": "basic", "include_answer": True},
+        )
+        return str(tavily.invoke({"query": query}))
 
     wikipedia = WikipediaQueryRun(api_wrapper=WikipediaAPIWrapper(top_k_results=2, doc_content_chars_max=2000))
 
     tools = [
-        tavily,
+        StructuredTool.from_function(
+            func=web_search,
+            name="web_search",
+            description="Search the web for current or factual information.",
+        ),
         StructuredTool.from_function(
             func=wikipedia.invoke,
             name="wikipedia",
@@ -135,7 +147,7 @@ def build_agent() -> Any:
         model="llama-3.3-70b-versatile",
         temperature=0,
         max_retries=2,
-        api_key=os.getenv("GROQ_API_KEY"),
+        api_key=GROQ_API_KEY,
     )
 
     return create_react_agent(model, tools, checkpointer=MemorySaver())
